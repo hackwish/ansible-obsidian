@@ -1,0 +1,48 @@
+---
+- name: Verify Obsidian installation on macOS
+  ansible.builtin.stat:
+    path: /Applications/Obsidian.app
+  register: obsidian_macos_app
+  when: ansible_facts['os_family'] == 'Darwin'
+
+- name: Verify Obsidian .deb installation on Debian
+  ansible.builtin.command: dpkg -s obsidian
+  register: obsidian_deb_installed
+  changed_when: false
+  failed_when: false
+  when: ansible_facts['os_family'] in ['Debian', 'Ubuntu']
+
+- name: Verify Obsidian Flatpak installation on RedHat
+  ansible.builtin.command: flatpak list --app | grep obsidian
+  register: obsidian_flatpak_installed
+  changed_when: false
+  failed_when: false
+  when: ansible_facts['os_family'] in ['RedHat', 'Fedora', 'CentOS']
+
+- name: Verify Obsidian AppImage symlink on Linux
+  ansible.builtin.stat:
+    path: "{{ obsidian_bin_symlink }}"
+  register: obsidian_linux_app
+  when: ansible_facts['os_family'] not in ['Darwin', 'Debian', 'Ubuntu']
+
+- name: Fail if Obsidian is not installed on macOS
+  ansible.builtin.fail:
+    msg: "Obsidian installation failed or could not be verified on macOS."
+  when:
+  - ansible_facts['os_family'] == 'Darwin'
+  - obsidian_macos_app.stat.exists is not defined or not obsidian_macos_app.stat.exists
+
+- name: Fail if Obsidian is not installed on Debian family
+  ansible.builtin.fail:
+    msg: "Obsidian installation failed - .deb package not installed."
+  when:
+  - ansible_facts['os_family'] in ['Debian', 'Ubuntu']
+  - obsidian_deb_installed.rc | default(1) != 0
+
+- name: Fail if Obsidian is not installed on RedHat family
+  ansible.builtin.fail:
+    msg: "Obsidian installation failed - neither Flatpak nor AppImage available."
+  when:
+  - ansible_facts['os_family'] in ['RedHat', 'Fedora', 'CentOS']
+  - obsidian_flatpak_installed.rc | default(1) != 0
+  - obsidian_linux_app.stat.exists is not defined or not obsidian_linux_app.stat.exists

@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  author: "ansible"
+  description: "Instala Obsidian en Linux y macOS."
+  company: "Community"
+  license: MIT
+  min_ansible_version: 2.10
+  platforms:
+  - name: Ubuntu
+    versions: all
+  - name: Debian
+    versions: all
+  - name: CentOS
+    versions: all
+  - name: Fedora
+    versions: all
+  - name: macOS
+    versions: all
+  dependencies: []

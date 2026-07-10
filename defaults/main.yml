@@ -1,0 +1,17 @@
+---
+# Default variables for the obsidian role
+ansible_role_package_name_debian: "obsidian"
+ansible_role_package_name_redhat: "obsidian"
+ansible_role_package_name_macos: "obsidian"
+ansible_role_version: "latest"
+ansible_role_version_constraint: ""
+ansible_role_install_method: "auto"
+ansible_role_verify_checksum: true
+ansible_role_create_symlinks: true
+ansible_role_add_repository: false
+ansible_role_repository_url: ""
+ansible_role_repository_key: ""
+obsidian_release_api_url: https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest
+obsidian_install_dir: /opt/obsidian
+obsidian_bin_symlink: /usr/local/bin/obsidian
+obsidian_homebrew_package: obsidian

@@ -1,0 +1,74 @@
+---
+- name: Query latest Obsidian release metadata
+  ansible.builtin.uri:
+    url: "{{ obsidian_release_api_url }}"
+    return_content: yes
+    headers:
+      Accept: application/vnd.github+json
+  register: obsidian_release
+  changed_when: false
+
+- name: Set Obsidian release assets for Debian family
+  ansible.builtin.set_fact:
+    obsidian_release_assets: "{{ obsidian_release.json.assets | default([]) }}"
+
+- name: Set Obsidian asset candidates for Debian family
+  ansible.builtin.set_fact:
+    obsidian_deb_asset: "{{ obsidian_release_assets | selectattr('name','search','\\.deb$') | list | first | default({}) }}"
+    obsidian_appimage_asset: "{{ obsidian_release_assets | selectattr('name','search','^Obsidian.*\\.AppImage$') | list | first | default({}) }}"
+
+- name: Select Obsidian asset for Debian family
+  ansible.builtin.set_fact:
+    obsidian_asset: "{{ obsidian_deb_asset if obsidian_deb_asset.name is defined and obsidian_deb_asset.name else (obsidian_appimage_asset if obsidian_appimage_asset.name is defined and obsidian_appimage_asset.name else (obsidian_release_assets[0] if obsidian_release_assets else {})) }}"
+
+- name: Download selected Obsidian asset
+  ansible.builtin.get_url:
+    url: "{{ obsidian_asset.browser_download_url }}"
+    dest: "/tmp/{{ obsidian_asset.name }}"
+    mode: '0755'
+  when: obsidian_asset.name is defined and obsidian_asset.name != ''
+
+- name: Install Obsidian Debian package
+  ansible.builtin.apt:
+    deb: "/tmp/{{ obsidian_asset.name }}"
+    state: present
+  when: obsidian_asset.name is defined and obsidian_asset.name | regex_search('\\.deb$')
+
+- name: Install FUSE for AppImage on Debian
+  ansible.builtin.apt:
+    name:
+      - fuse
+      - libfuse2
+    state: present
+  changed_when: false
+  failed_when: false
+  when: obsidian_asset.name is defined and obsidian_asset.name | regex_search('\\.AppImage$')
+
+- name: Install Obsidian AppImage on Debian family
+  block:
+  - name: Create installation directory
+    ansible.builtin.file:
+      path: "{{ obsidian_install_dir }}"
+      state: directory
+      owner: root
+      group: root
+      mode: '0755'
+
+  - name: Copy AppImage to installation directory
+    ansible.builtin.copy:
+      src: "/tmp/{{ obsidian_asset.name }}"
+      dest: "{{ obsidian_install_dir }}/{{ obsidian_asset.name }}"
+      remote_src: true
+      mode: '0755'
+
+  - name: Create symlink for AppImage
+    ansible.builtin.file:
+      src: "{{ obsidian_install_dir }}/{{ obsidian_asset.name }}"
+      dest: "{{ obsidian_bin_symlink }}"
+      state: link
+
+  - name: Ensure AppImage is executable
+    ansible.builtin.file:
+      path: "{{ obsidian_install_dir }}/{{ obsidian_asset.name }}"
+      mode: '0755'
+  when: obsidian_asset.name is defined and obsidian_asset.name | regex_search('\\.AppImage$')

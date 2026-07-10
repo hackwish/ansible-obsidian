@@ -1,0 +1,69 @@
+---
+- name: Find brew executable
+  ansible.builtin.command: /bin/bash -lc "command -v brew"
+  register: brew_path
+  changed_when: false
+  failed_when: false
+
+- name: Install Homebrew on macOS
+  ansible.builtin.shell: |
+    /bin/bash -lc "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  args:
+    creates: /usr/local/bin/brew
+  when: brew_path.rc != 0
+
+- name: Install Obsidian via Homebrew cask
+  ansible.builtin.command:
+    cmd: "{{ brew_path.stdout | default('/opt/homebrew/bin/brew') }} install --cask {{ obsidian_homebrew_package }}"
+  args:
+    creates: /Applications/Obsidian.app
+  when: brew_path.rc == 0
+
+- name: Query latest Obsidian release metadata
+  ansible.builtin.uri:
+    url: "{{ obsidian_release_api_url }}"
+    return_content: yes
+    headers:
+      Accept: application/vnd.github+json
+  register: obsidian_release
+  changed_when: false
+  when: brew_path.rc != 0
+
+- name: Set Obsidian release assets for macOS
+  ansible.builtin.set_fact:
+    obsidian_release_assets: "{{ obsidian_release.json.assets | default([]) }}"
+  when: brew_path.rc != 0
+
+- name: Set Obsidian dmg asset for macOS
+  ansible.builtin.set_fact:
+    obsidian_dmg_asset: "{{ obsidian_release_assets | selectattr('name','search','\\.dmg$') | list | first | default({}) }}"
+  when: brew_path.rc != 0
+
+- name: Download Obsidian dmg
+  ansible.builtin.get_url:
+    url: "{{ obsidian_dmg_asset.browser_download_url }}"
+    dest: "/tmp/{{ obsidian_dmg_asset.name }}"
+  when: 
+    - brew_path.rc != 0
+    - obsidian_dmg_asset.name is defined and obsidian_dmg_asset.name != ''
+
+- name: Mount Obsidian dmg
+  ansible.builtin.command: hdiutil attach /tmp/{{ obsidian_dmg_asset.name }} -nobrowse
+  register: dmg_mount
+  changed_when: false
+  when: 
+    - brew_path.rc != 0
+    - obsidian_dmg_asset.name is defined
+
+- name: Copy Obsidian app to Applications
+  ansible.builtin.command: cp -R "{{ dmg_mount.stdout_lines | last }}/Obsidian.app" /Applications/
+  when: 
+    - brew_path.rc != 0
+    - obsidian_dmg_asset.name is defined
+
+- name: Unmount Obsidian dmg
+  ansible.builtin.command: hdiutil detach "{{ dmg_mount.stdout_lines | last }}"
+  changed_when: false
+  when: 
+    - brew_path.rc != 0
+    - obsidian_dmg_asset.name is defined

@@ -1,0 +1,19 @@
+---
+- name: Include installation tasks for Debian family
+  ansible.builtin.include_tasks:
+    file: install_debian.yml
+  when: ansible_facts['os_family'] in ['Debian', 'Ubuntu']
+
+- name: Include installation tasks for RedHat family
+  ansible.builtin.include_tasks:
+    file: install_redhat.yml
+  when: ansible_facts['os_family'] in ['RedHat', 'Fedora', 'CentOS']
+
+- name: Include installation tasks for macOS
+  ansible.builtin.include_tasks:
+    file: install_macos.yml
+  when: ansible_facts['os_family'] == 'Darwin'
+
+- name: Include verification tasks
+  ansible.builtin.include_tasks:
+    file: verify.yml

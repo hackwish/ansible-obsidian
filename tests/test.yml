@@ -1,0 +1,8 @@
+---
+- name: Verify obsidian role can be applied
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  become: true
+  roles:
+  - role: ansible-obsidian

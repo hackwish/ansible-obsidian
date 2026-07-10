@@ -1,0 +1,97 @@
+---
+- name: Query latest Obsidian release metadata
+  ansible.builtin.uri:
+    url: "{{ obsidian_release_api_url }}"
+    return_content: yes
+    headers:
+      Accept: application/vnd.github+json
+  register: obsidian_release
+  changed_when: false
+
+- name: Set Obsidian release assets for RedHat family
+  ansible.builtin.set_fact:
+    obsidian_release_assets: "{{ obsidian_release.json.assets | default([]) }}"
+
+- name: Set Obsidian asset candidates for RedHat family
+  ansible.builtin.set_fact:
+    obsidian_appimage_asset: "{{ obsidian_release_assets | selectattr('name','search','^Obsidian.*\\.AppImage$') | list | first | default({}) }}"
+
+- name: Select Obsidian asset for RedHat family
+  ansible.builtin.set_fact:
+    obsidian_asset: "{{ obsidian_appimage_asset if obsidian_appimage_asset.name is defined and obsidian_appimage_asset.name else (obsidian_release_assets[0] if obsidian_release_assets else {}) }}"
+
+- name: Install Flatpak
+  ansible.builtin.package:
+    name: flatpak
+    state: present
+  changed_when: false
+
+- name: Add Flathub repository
+  ansible.builtin.command: flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+  changed_when: false
+  failed_when: false
+
+- name: Install Obsidian via Flatpak
+  ansible.builtin.command: flatpak install -y flathub md.obsidian.Obsidian
+  changed_when: false
+  failed_when: false
+
+- name: Create Obsidian Flatpak wrapper
+  ansible.builtin.template:
+    src: obsidian-flatpak.j2
+    dest: "{{ obsidian_bin_symlink }}"
+    mode: '0755'
+  when: ansible_become|default(false)
+
+- name: Download selected Obsidian AppImage asset
+  ansible.builtin.get_url:
+    url: "{{ obsidian_asset.browser_download_url }}"
+    dest: "/tmp/{{ obsidian_asset.name }}"
+    mode: '0755'
+  when: >
+    obsidian_asset.name is defined
+    and obsidian_asset.name != ''
+    and (obsidian_appimage_asset.name | default('')) == ''
+
+- name: Install FUSE for AppImage on RedHat
+  ansible.builtin.package:
+    name: fuse
+    state: present
+  changed_when: false
+  failed_when: false
+  when: >
+    obsidian_asset.name is defined
+    and obsidian_asset.name | regex_search('\\.AppImage$')
+    and (obsidian_appimage_asset.name | default('')) == ''
+
+- name: Install Obsidian AppImage as fallback
+  block:
+  - name: Create installation directory for AppImage
+    ansible.builtin.file:
+      path: "{{ obsidian_install_dir }}"
+      state: directory
+      owner: root
+      group: root
+      mode: '0755'
+
+  - name: Copy AppImage to installation directory
+    ansible.builtin.copy:
+      src: "/tmp/{{ obsidian_asset.name }}"
+      dest: "{{ obsidian_install_dir }}/{{ obsidian_asset.name }}"
+      remote_src: true
+      mode: '0755'
+
+  - name: Create symlink for AppImage
+    ansible.builtin.file:
+      src: "{{ obsidian_install_dir }}/{{ obsidian_asset.name }}"
+      dest: "{{ obsidian_bin_symlink }}"
+      state: link
+
+  - name: Ensure AppImage is executable
+    ansible.builtin.file:
+      path: "{{ obsidian_install_dir }}/{{ obsidian_asset.name }}"
+      mode: '0755'
+  when: >
+    obsidian_asset.name is defined
+    and obsidian_asset.name | regex_search('\\.AppImage$')
+    and (obsidian_appimage_asset.name | default('')) == ''
