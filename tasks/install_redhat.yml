@@ -61,7 +61,7 @@
   failed_when: false
   when: >
     obsidian_asset.name is defined
-    and obsidian_asset.name | regex_search('\\.AppImage$')
+    and obsidian_asset.name | regex_search('\\.AppImage$') is not none
     and (obsidian_appimage_asset.name | default('')) == ''
 
 - name: Install Obsidian AppImage as fallback
@@ -93,5 +93,5 @@
       mode: '0755'
   when: >
     obsidian_asset.name is defined
-    and obsidian_asset.name | regex_search('\\.AppImage$')
+    and obsidian_asset.name | regex_search('\\.AppImage$') is not none
     and (obsidian_appimage_asset.name | default('')) == ''
