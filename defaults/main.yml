@@ -15,6 +15,6 @@ obsidian_release_api_url: https://api.github.com/repos/obsidianmd/obsidian-relea
 obsidian_install_dir: /opt/obsidian
 obsidian_bin_symlink: /usr/local/bin/obsidian
 obsidian_homebrew_package: obsidian
-obsidian_deb_fallback_url: "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.13.4/obsidian_1_13_4_amd64.deb"
+obsidian_deb_fallback_url: "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.13.4/obsidian_1.13.4_amd64.deb"
 obsidian_appimage_fallback_url: "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.13.4/Obsidian-1.13.4.AppImage"
 obsidian_macos_fallback_url: "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.13.4/Obsidian-1.13.4.dmg"
