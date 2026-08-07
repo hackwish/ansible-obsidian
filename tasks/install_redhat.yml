@@ -7,10 +7,19 @@
       Accept: application/vnd.github+json
   register: obsidian_release
   changed_when: false
+  ignore_errors: true
 
 - name: Set Obsidian release assets for RedHat family
   ansible.builtin.set_fact:
-    obsidian_release_assets: "{{ obsidian_release.json.assets | default([]) }}"
+    obsidian_release_assets: "{{ obsidian_release.json.assets }}"
+  when: not obsidian_release.failed
+
+- name: Set Obsidian release assets fallback for RedHat family
+  ansible.builtin.set_fact:
+    obsidian_release_assets:
+      - name: "Obsidian-{{ ansible_role_version }}.AppImage"
+        browser_download_url: "{{ obsidian_appimage_fallback_url }}"
+  when: obsidian_release.failed
 
 - name: Set Obsidian asset candidates for RedHat family
   ansible.builtin.set_fact:

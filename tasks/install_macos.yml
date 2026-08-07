@@ -27,12 +27,24 @@
       Accept: application/vnd.github+json
   register: obsidian_release
   changed_when: false
+  ignore_errors: true
   when: brew_path.rc != 0
 
 - name: Set Obsidian release assets for macOS
   ansible.builtin.set_fact:
-    obsidian_release_assets: "{{ obsidian_release.json.assets | default([]) }}"
-  when: brew_path.rc != 0
+    obsidian_release_assets: "{{ obsidian_release.json.assets }}"
+  when:
+    - not obsidian_release.failed
+    - brew_path.rc != 0
+
+- name: Set Obsidian release assets fallback for macOS
+  ansible.builtin.set_fact:
+    obsidian_release_assets:
+      - name: "Obsidian-{{ ansible_role_version }}.dmg"
+        browser_download_url: "{{ obsidian_macos_fallback_url }}"
+  when:
+    - obsidian_release.failed
+    - brew_path.rc != 0
 
 - name: Set Obsidian dmg asset for macOS
   ansible.builtin.set_fact:

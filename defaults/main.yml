@@ -3,7 +3,7 @@
 ansible_role_package_name_debian: "obsidian"
 ansible_role_package_name_redhat: "obsidian"
 ansible_role_package_name_macos: "obsidian"
-ansible_role_version: "latest"
+ansible_role_version: "1.13.4"
 ansible_role_version_constraint: ""
 ansible_role_install_method: "auto"
 ansible_role_verify_checksum: true
@@ -15,3 +15,6 @@ obsidian_release_api_url: https://api.github.com/repos/obsidianmd/obsidian-relea
 obsidian_install_dir: /opt/obsidian
 obsidian_bin_symlink: /usr/local/bin/obsidian
 obsidian_homebrew_package: obsidian
+obsidian_deb_fallback_url: "https://github.com/obsidianmd/obsidian-releases/releases/download/v{{ ansible_role_version }}/obsidian_{{ ansible_role_version | replace('.', '_') }}_amd64.deb"
+obsidian_appimage_fallback_url: "https://github.com/obsidianmd/obsidian-releases/releases/download/v{{ ansible_role_version }}/Obsidian-{{ ansible_role_version }}.AppImage"
+obsidian_macos_fallback_url: "https://github.com/obsidianmd/obsidian-releases/releases/download/v{{ ansible_role_version }}/Obsidian-{{ ansible_role_version }}.dmg"
